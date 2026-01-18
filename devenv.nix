@@ -1,4 +1,10 @@
-{ pkgs, lib, config, inputs, ... }:
+{
+  pkgs,
+  lib,
+  config,
+  inputs,
+  ...
+}:
 
 {
   cachix.enable = false;
@@ -15,19 +21,32 @@
   # This provides a default JavaScript environment for the template itself
   languages.javascript = {
     enable = true;
-    package = pkgs.nodejs_latest;
   };
 
-  # Treefmt will be configured during project setup
-  # treefmt = {
-  #   enable = true;
-  #   programs.nixfmt.enable = true;
-  #   programs.prettier.enable = true;
-  # };
+  # Treefmt configuration for consistent code formatting
+  treefmt = {
+    config.programs = {
+      nixfmt = {
+        enable = true;
+        includes = [ "*.nix" ];
+      };
+      prettier = {
+        enable = true;
+        includes = [
+          "*.js"
+          "*.ts"
+          "*.json"
+          "*.md"
+          "*.yml"
+          "*.yaml"
+        ];
+      };
+    };
+  };
 
   # Git hooks for consistent workflow
   git-hooks = {
-    enable = true;
+    enable = false;
     hooks = {
       treefmt.enable = true;
     };
@@ -43,7 +62,7 @@
       echo "This will use OpenCode + OpenSpec to guide you through project setup."
       echo ""
     fi
-    
+
     echo "📋 Available tasks:"
     task --list
   '';
