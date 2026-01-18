@@ -5,3 +5,99 @@ tasks:
     desc: List all available tasks
     cmds:
       - task --list
+
+  setup:
+    desc: Interactive project setup using OpenSpec
+    cmds:
+      - |
+        if [ -f ".project-initialized" ]; then
+          echo "✅ Project already initialized."
+          echo "Run 'task reconfigure' to change settings."
+          exit 0
+        fi
+        echo "🚀 Starting interactive project setup..."
+        echo "This will use OpenCode + OpenSpec to guide you through configuration."
+        echo ""
+        # Use OpenCode to run OpenSpec setup workflow
+        opencode run "
+        Use OpenSpec to guide project setup:
+        1. Ask about project type, goals, and requirements
+        2. Determine tech stack and programming languages
+        3. Configure development preferences and standards
+        4. Set up deployment requirements if needed
+        5. Update devenv.nix with selected languages and tools
+        6. Configure treefmt formatters for the detected languages
+        7. Update GitHub Actions workflows based on project needs
+        8. Create initial project structure
+        9. Create .project-initialized marker when complete
+        "
+
+  reconfigure:
+    desc: Reconfigure project settings
+    cmds:
+      - echo "🔧 Reconfiguring project settings..."
+      - opencode run "Help me reconfigure this project's settings using OpenSpec. Ask what changes are needed and guide me through the configuration process."
+
+  format:
+    desc: Format all code using treefmt
+    cmds:
+      - treefmt
+
+  check-format:
+    desc: Check if code is properly formatted
+    cmds:
+      - treefmt --fail-on-change
+
+  openspec-proposal:
+    desc: Create OpenSpec proposal
+    cmds:
+      - opencode run "Create an OpenSpec change proposal. Ask me what changes I want to propose and guide me through creating the proposal."
+
+  openspec-apply:
+    desc: Apply approved OpenSpec changes
+    cmds:
+      - opencode run "Apply the approved OpenSpec changes. Help me implement the tasks defined in the approved proposal."
+
+  openspec-archive:
+    desc: Archive completed OpenSpec changes
+    cmds:
+      - opencode run "Archive the completed OpenSpec changes and update the specifications."
+
+  status:
+    desc: Show project status and initialization state
+    cmds:
+      - |
+        echo "📊 Project Status:"
+        echo "=================="
+        if [ -f ".project-initialized" ]; then
+          echo "✅ Project initialized: $(cat .project-initialized 2>/dev/null || echo 'Unknown date')"
+        else
+          echo "❌ Project not initialized - run 'task setup'"
+        fi
+        echo ""
+        echo "🔧 Development Environment:"
+        if command -v devenv >/dev/null 2>&1; then
+          echo "✅ devenv available"
+        else
+          echo "❌ devenv not found"
+        fi
+        if command -v opencode >/dev/null 2>&1; then
+          echo "✅ opencode available"
+        else
+          echo "❌ opencode not found"
+        fi
+        if command -v treefmt >/dev/null 2>&1; then
+          echo "✅ treefmt available"
+        else
+          echo "❌ treefmt not found"
+        fi
+        echo ""
+        echo "📁 OpenSpec structure:"
+        if [ -d "openspec" ]; then
+          echo "✅ openspec/ directory exists"
+          if [ -d "openspec/specs" ]; then echo "  📄 specs/ found"; fi
+          if [ -d "openspec/changes" ]; then echo "  🔄 changes/ found"; fi
+          if [ -f "openspec/project.md" ]; then echo "  📋 project.md found"; fi
+        else
+          echo "❌ openspec/ directory not found"
+        fi

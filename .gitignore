@@ -1,3 +1,6 @@
+# Remove after project initialized
+.project-initialized
+
 # Devenv
 .devenv*
 devenv.local.nix
