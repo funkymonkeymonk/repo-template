@@ -51,7 +51,6 @@
   git-hooks = {
     enable = true;
     hooks = {
-      treefmt.enable = true;
       nixfmt.enable = true;
       prettier.enable = true;
     };
