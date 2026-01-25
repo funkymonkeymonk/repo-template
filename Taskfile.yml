@@ -1,7 +1,619 @@
-version: '3'
+version: "3"
+
+# Enhanced Repo-template Taskfile
+#
+# FOR AGENTS: Load the project:taskfile skill for detailed usage instructions!
+#   Run: find_skills
+#   Then: use_skill taskfile
+#
+# See docs/plans/ directory for design documents and architectural decisions.
+# Cross-reference ExampleFlow.md for conversation patterns.
+
+# Global variables with environment overrides
+vars:
+  PROJECT_NAME:
+    sh: basename $(pwd)
+  ENVIRONMENT:
+    sh: echo "${ENVIRONMENT:-development}"
+  DEBUG_MODE:
+    sh: echo "${DEBUG_MODE:-false}"
+  OPENSPEC_DIR:
+    sh: echo "${OPENSPEC_DIR:-openspec}"
+  DOCS_DIR:
+    sh: echo "${DOCS_DIR:-docs}"
+  SESSION_DIR: ./.tmp/opencode-sessions
+  # FZF integration helper
+  FZF_AVAILABLE:
+    sh: command -v fzf >/dev/null 2>&1 && echo "true" || echo "false"
 
 tasks:
   default:
-    desc: List all available tasks
+    desc: List all available tasks (shows this help)
     cmds:
       - task --list
+
+  # ==========================================================================
+  # PROJECT TASKS (project:*)
+  # ==========================================================================
+
+  project:setup:
+    desc: Interactive project setup using OpenCode + OpenSpec workflows
+    aliases: [setup]
+    summary: |
+      Guides users through complete project configuration including:
+      - Project type and technology stack selection
+      - Development environment configuration (devenv.nix)
+      - Code formatting setup (treefmt)
+      - CI/CD pipeline configuration (GitHub Actions)
+      - Initial project structure creation
+    cmds:
+      - |
+        if [ -f ".project-initialized" ]; then
+          echo "✅ Project already initialized."
+          echo "Run 'task project:reconfigure' to change settings."
+          exit 0
+        fi
+        echo "🚀 Starting interactive project setup..."
+        echo "This will use OpenCode + OpenSpec to guide you through configuration."
+        echo ""
+        # Use OpenCode to run OpenSpec setup workflow
+        opencode run "
+        Use OpenSpec to guide project setup:
+        1. Ask about project type, goals, and requirements
+        2. Determine tech stack and programming languages
+        3. Configure development preferences and standards
+        4. Set up deployment requirements if needed
+        5. Update devenv.nix with selected languages and tools
+        6. Configure treefmt formatters for detected languages
+        7. Update GitHub Actions workflows based on project needs
+        8. Create initial project structure
+        9. Create .project-initialized marker when complete
+        "
+
+  project:reconfigure:
+    aliases: [reconfigure]
+    summary: |
+      Allows modifying project configuration after initial setup:
+      - Change technology stack or add new languages
+      - Update development environment settings
+      - Modify CI/CD pipeline configuration
+      - Adjust formatting and tooling preferences
+    cmds:
+      - echo "🔧 Reconfiguring project settings..."
+      - opencode run "Help me reconfigure this project's settings using OpenSpec. Ask what changes are needed and guide me through the configuration process."
+
+  project:select:
+    desc: Select project context with fzf integration
+    summary: |
+      Interactive project selection using fzf:
+      - Lists available projects/directories
+      - Supports fuzzy searching
+      - Sets current project context
+      - Falls back to prompt if fzf unavailable
+    cmds:
+      - |
+        echo "🎯 Selecting project context..."
+        if [ "{{.FZF_AVAILABLE}}" = "true" ]; then
+          echo "Using fzf for selection..."
+          selected=$(find . -maxdepth 2 -type d -name ".*" -prune -o -type f -print | head -20 | fzf --header="Select project file/directory:")
+          if [ -n "$selected" ]; then
+            echo "✅ Selected: $selected"
+            echo "$selected" > .current-project
+          else
+            echo "❌ No selection made"
+          fi
+        else
+          echo "fzf not available, falling back to prompt..."
+          echo -n "Enter project path: "
+          read -r selected
+          if [ -n "$selected" ]; then
+            echo "✅ Set project: $selected"
+            echo "$selected" > .current-project
+          fi
+        fi
+
+  # ==========================================================================
+  # DEVELOPMENT TASKS (dev:*)
+  # ==========================================================================
+
+  dev:format:
+    desc: Format all code using treefmt
+    aliases: [format]
+    summary: |
+      Formats all files in project according to configured formatters:
+      - Uses treefmt.toml configuration
+      - Supports multiple languages and file types
+      - Should be run before commits
+    cmds:
+      - treefmt
+
+  dev:check-format:
+    aliases: [check-format]
+    desc: Check if code is properly formatted (fails if changes needed)
+    summary: |
+      Validates code formatting without making changes:
+      - Exits with error if formatting is needed
+      - Used in CI/CD pipelines for validation
+      - Returns success if all files are properly formatted
+    cmds:
+      - treefmt --fail-on-change
+
+  dev:precommit:
+    desc: Run pre-commit checks (formatting and validation)
+    aliases: [precommit]
+    summary: |
+      Runs all pre-commit validation checks:
+      - Formats all code using treefmt
+      - Validates formatting with fail-on-change
+      - Runs devenv git hooks if enabled
+      - Use this before making commits
+    cmds:
+      - |
+        echo "🔍 Running pre-commit checks..."
+        echo "Step 1: Formatting code..."
+        devenv shell -- treefmt
+        echo "Step 2: Validating formatting..."
+        devenv shell -- treefmt --fail-on-change
+        echo "✅ All pre-commit checks passed!"
+
+  # ==========================================================================
+  # OPENSPEC TASKS (openspec:*)
+  # ==========================================================================
+
+  openspec:proposal:
+    desc: Create OpenSpec change proposal for review
+    aliases: [openspec-proposal]
+    summary: |
+      Starts workflow for creating structured change proposals:
+      - Defines scope and requirements for changes
+      - Creates implementation task breakdown
+      - Generates reviewable specification document
+      - Used for medium-to-large changes
+    cmds:
+      - opencode run "Create an OpenSpec change proposal. Ask me what changes I want to propose and guide me through creating the proposal."
+
+  openspec:apply:
+    aliases: [openspec-apply]
+    desc: Apply approved OpenSpec changes from proposal
+    summary: |
+      Implements changes from approved OpenSpec proposals:
+      - Executes tasks defined in approved proposal
+      - Updates project files and configuration
+      - Maintains change tracking and documentation
+      - Used after proposal review and approval
+    cmds:
+      - opencode run "Apply the approved OpenSpec changes. Help me implement the tasks defined in the approved proposal."
+
+  openspec:archive:
+    desc: Archive completed OpenSpec changes and update specifications
+    aliases: [openspec-archive]
+    summary: |
+      Cleans up and finalizes completed OpenSpec workflows:
+      - Archives completed change proposals
+      - Updates project specifications
+      - Maintains history of implemented changes
+      - Cleans up temporary files and drafts
+    cmds:
+      - opencode run "Archive completed OpenSpec changes and update the specifications."
+
+  project:status:
+    aliases: [status]
+    desc: Show comprehensive project status and initialization state
+    summary: |
+      Displays detailed information about project setup and configuration:
+      - Initialization status and timestamp
+      - Development environment tool availability
+      - OpenSpec workflow structure
+      - Documentation directory status
+      - Used for troubleshooting setup issues
+    cmds:
+      - |
+        echo "📊 Project Status:"
+        echo "=================="
+        if [ -f ".project-initialized" ]; then
+          echo "✅ Project initialized: $(cat .project-initialized 2>/dev/null || echo 'Unknown date')"
+        else
+          echo "❌ Project not initialized - run 'task setup'"
+        fi
+        echo ""
+        echo "🔧 Development Environment:"
+        if command -v devenv >/dev/null 2>&1; then
+          echo "✅ devenv available"
+        else
+          echo "❌ devenv not found"
+        fi
+        if command -v opencode >/dev/null 2>&1; then
+          echo "✅ opencode available"
+        else
+          echo "❌ opencode not found"
+        fi
+        if command -v treefmt >/dev/null 2>&1; then
+          echo "✅ treefmt available"
+        else
+          echo "❌ treefmt not found"
+        fi
+        echo ""
+        echo "📁 Documentation Structure:"
+        if [ -d "docs" ]; then
+          echo "✅ docs/ directory exists"
+          if [ -d "docs/plans" ]; then echo "  📄 docs/plans/ found"; fi
+          if [ -f "docs/plans/README.md" ]; then echo "  📋 docs/plans/README.md found"; fi
+        else
+          echo "❌ docs/ directory not found"
+        fi
+        echo ""
+        echo "🔄 OpenSpec structure:"
+        if [ -d "openspec" ]; then
+          echo "✅ openspec/ directory exists"
+          if [ -d "openspec/specs" ]; then echo "  📄 specs/ found"; fi
+          if [ -d "openspec/changes" ]; then echo "  🔄 changes/ found"; fi
+          if [ -f "openspec/project.md" ]; then echo "  📋 project.md found"; fi
+        else
+          echo "❌ openspec/ directory not found"
+        fi
+
+  # ==========================================================================
+  # AGENT SESSION TASKS (agent:*)
+  # ==========================================================================
+
+  agent:start:
+    aliases: [as, start]
+    desc: Start new agent session with optional parameters
+    vars:
+      SESSION_NAME:
+        sh: echo "${SESSION_NAME:-ses_$(date +%Y%m%d%H%M%S)_$(openssl rand -hex 4)}"
+      SESSION_TYPE:
+        sh: echo "${SESSION_TYPE:-development}"
+    summary: |
+      Creates a new agent development session with:
+      - Unique session ID (4-char hex, e.g., "a3f2")
+      - Auto-selected port (starting from OPENCODE_PROCESS_COMPOSE_PORT)
+      - Zellij layout with process-compose + OpenCode panes
+
+      Usage: task agent:start
+      Creates: Session named "<repo>-<shortid>"
+
+      The session will persist until you exit both panes. To reconnect
+      to a detached session, use: task agent:connect
+    cmds:
+      - |
+        set -euo pipefail
+
+        # --- Derive project ID from git remote ---
+        get_project_id() {
+          local remote_url
+          remote_url=$(git remote get-url origin 2>/dev/null || echo "")
+          if [[ -z "$remote_url" ]]; then
+            # Fallback to directory name if no remote
+            basename "$(pwd)"
+            return
+          fi
+          # Normalize: git@github.com:user/repo.git -> github.com-user-repo
+          echo "$remote_url" | \
+            sed -E 's|^https?://||' | \
+            sed -E 's|^git@||' | \
+            sed -E 's|:|/|g' | \
+            sed -E 's|\.git$||' | \
+            tr '/' '-'
+        }
+
+        # --- Derive repo name from git remote ---
+        get_repo_name() {
+          local remote_url
+          remote_url=$(git remote get-url origin 2>/dev/null || echo "")
+          if [[ -z "$remote_url" ]]; then
+            basename "$(pwd)"
+            return
+          fi
+          basename "$remote_url" .git
+        }
+
+        # --- Generate short ID ---
+        generate_short_id() {
+          head -c 4 /dev/urandom | xxd -p | head -c 4
+        }
+
+        # --- Find available port ---
+        find_available_port() {
+          local base_port=$1
+          local port=$base_port
+          while lsof -i :"$port" >/dev/null 2>&1; do
+            port=$((port + 1))
+            if [[ $port -gt $((base_port + 100)) ]]; then
+              echo "ERROR: Could not find available port" >&2
+              exit 1
+            fi
+          done
+          echo "$port"
+        }
+
+        # --- Load config with personal override ---
+        load_config() {
+          local project_id=$1
+          local config_dir="$HOME/.config/opencode/projects/$project_id"
+          local config_file="$config_dir/config"
+
+          # Start with env var defaults
+          local autorun="${OPENCODE_AUTORUN:-false}"
+
+          # Apply personal override if exists
+          if [[ -f "$config_file" ]]; then
+            local override_autorun
+            override_autorun=$(grep -E '^autorun=' "$config_file" 2>/dev/null | cut -d= -f2 || echo "")
+            if [[ -n "$override_autorun" ]]; then
+              autorun="$override_autorun"
+            fi
+          fi
+
+          echo "$autorun"
+        }
+
+        # --- Check if processes are configured in devenv.nix ---
+        has_processes() {
+          if [[ -f "devenv.nix" ]]; then
+            # Check if processes attribute set is non-empty
+            if grep -q "processes\s*=" devenv.nix; then
+              # Further check if it has actual process definitions
+              if grep -A 20 "processes\s*=" devenv.nix | grep -q "exec\s*="; then
+                echo "true"
+                return
+              fi
+            fi
+          fi
+          echo "false"
+        }
+
+        # --- Main ---
+        PROJECT_ID=$(get_project_id)
+        REPO_NAME=$(get_repo_name)
+        SHORT_ID=$(generate_short_id)
+        SESSION_NAME="${REPO_NAME}-${SHORT_ID}"
+
+        BASE_PORT="${OPENCODE_PROCESS_COMPOSE_PORT:-8080}"
+        PORT=$(find_available_port "$BASE_PORT")
+
+        AUTORUN=$(load_config "$PROJECT_ID")
+        HAS_PROCESSES=$(has_processes)
+
+        # Create session metadata directory
+        SESSION_DIR="{{.SESSION_DIR}}"
+        mkdir -p "$SESSION_DIR"
+        echo "$PORT" > "$SESSION_DIR/$SESSION_NAME"
+        echo "$PROJECT_ID" >> "$SESSION_DIR/$SESSION_NAME"
+        echo "$(pwd)" >> "$SESSION_DIR/$SESSION_NAME"
+
+        # Export port for OpenCode slash commands
+        export OPENCODE_ACTIVE_PORT="$PORT"
+        export OPENCODE_SESSION_NAME="$SESSION_NAME"
+
+        # Create zellij layout file
+        LAYOUT_FILE=$(mktemp /tmp/zellij-layout-XXXXXX.kdl)
+
+        if [[ "$HAS_PROCESSES" == "true" ]]; then
+          # Determine split direction based on terminal size
+          COLS=$(tput cols 2>/dev/null || echo 120)
+          ROWS=$(tput lines 2>/dev/null || echo 40)
+
+          if [[ $COLS -gt $ROWS ]]; then
+            SPLIT_DIR="vertical"
+            PC_SIZE="30"
+          else
+            SPLIT_DIR="horizontal"
+            PC_SIZE="30"
+          fi
+
+          # Build process-compose command using devenv
+          # devenv up handles config, socket management, and process-compose invocation
+          PC_CMD="devenv up"
+
+          if [[ "$SPLIT_DIR" == "vertical" ]]; then
+            cat > "$LAYOUT_FILE" <<EOF
+        layout {
+            pane split_direction="vertical" {
+                pane size="30%" command="bash" {
+                    args "-c" "$PC_CMD"
+                }
+                pane size="70%" command="bash" {
+                    args "-c" "OPENCODE_ACTIVE_PORT=$PORT OPENCODE_SESSION_NAME=$SESSION_NAME opencode"
+                }
+            }
+        }
+        EOF
+          else
+            cat > "$LAYOUT_FILE" <<EOF
+        layout {
+            pane split_direction="horizontal" {
+                pane size="30%" command="bash" {
+                    args "-c" "$PC_CMD"
+                }
+                pane size="70%" command="bash" {
+                    args "-c" "OPENCODE_ACTIVE_PORT=$PORT OPENCODE_SESSION_NAME=$SESSION_NAME opencode"
+                }
+            }
+        }
+        EOF
+          fi
+        else
+          # No processes configured, just open OpenCode in full screen
+          cat > "$LAYOUT_FILE" <<EOF
+        layout {
+            pane command="bash" {
+                args "-c" "OPENCODE_ACTIVE_PORT=$PORT OPENCODE_SESSION_NAME=$SESSION_NAME opencode"
+            }
+        }
+        EOF
+        fi
+
+        echo "Starting session: $SESSION_NAME"
+        zellij --session "$SESSION_NAME" --new-session-with-layout "$LAYOUT_FILE"
+
+        # Cleanup layout file on exit
+        rm -f "$LAYOUT_FILE"
+
+  agent:sessions:
+    desc: List all active agent sessions
+    summary: |
+      List all available agent sessions:
+      - Shows session names and metadata
+      - Displays creation timestamps
+      - Reports session types
+      - Helps with session management
+    cmds:
+      - |
+        echo "📋 Active Agent Sessions:"
+        echo "========================="
+        if [ -d "{{.AGENT_SESSION_DIR}}" ]; then
+          for session in {{.AGENT_SESSION_DIR}}/*.json; do
+            if [ -f "$session" ]; then
+              basename "$session" .json | while read name; do
+                echo "🔹 $name ($(cat "$session" | head -1))"
+              done
+            fi
+          done
+        else
+          echo "No sessions found. Use 'agent:start' to create one."
+        fi
+
+  agent:connect:
+    desc: Connect to existing agent session with fzf selection
+    vars:
+      SESSION_NAME:
+        sh: |
+          if [ -z "$SESSION_NAME" ] && [ "{{.FZF_AVAILABLE}}" = "true" ]; then
+            find {{.AGENT_SESSION_DIR}} -name "*.json" -exec basename {} .json \; 2>/dev/null | fzf --header="Select session to connect:"
+          elif [ -z "$SESSION_NAME" ]; then
+            echo "Session name required. Available sessions:"
+            task agent:sessions
+            exit 1
+          else
+            echo "$SESSION_NAME"
+          fi
+    summary: |
+      Connect to existing agent session:
+      - Uses fzf for interactive session selection if no SESSION_NAME provided
+      - Validates session exists
+      - Restores session context
+      - Continues previous work
+      - Falls back to prompt if fzf unavailable
+
+      FOR AGENTS: Set SESSION_NAME to skip interactive selection.
+    cmds:
+      - |
+        SESSION_FILE="{{.AGENT_SESSION_DIR}}/{{.SESSION_NAME}}.json"
+        if [ -f "$SESSION_FILE" ]; then
+          echo "🔗 Connecting to session: {{.SESSION_NAME}}"
+          opencode run --session "{{.SESSION_NAME}}" "Reconnected to session for {{.PROJECT_NAME}}"
+        else
+          echo "❌ Session '{{.SESSION_NAME}}' not found"
+          echo "Available sessions:"
+          task agent:sessions
+          exit 1
+        fi
+
+  # ==========================================================================
+  # HELP TASKS (help:*)
+  # ==========================================================================
+
+  help:
+    desc: Show comprehensive help and documentation
+    summary: |
+      Display comprehensive help system:
+      - Shows all available tasks by namespace
+      - Provides usage examples
+      - References documentation
+      - Navigation assistance
+    cmds:
+      - |
+        echo "📚 {{.PROJECT_NAME}} - Help System"
+        echo "================================"
+        echo ""
+        echo "🚀 Getting Started:"
+        echo "  task project:setup     Initialize new project"
+        echo "  task project:status     Show project status"
+        echo ""
+        echo "🔧 Development:"
+        echo "  task dev:format        Format code"
+        echo "  task dev:check-format  Check formatting"
+        echo ""
+        echo "📋 OpenSpec Workflows:"
+        echo "  task openspec:proposal Create change proposal"
+        echo "  task openspec:apply    Apply approved changes"
+        echo "  task openspec:init     Initialize OpenSpec"
+        echo ""
+        echo "🤖 Agent Sessions:"
+        echo "  task agent:start       Start new session"
+        echo "  task agent:sessions    List sessions"
+        echo ""
+        echo "📖 Documentation:"
+        echo "  task help:docs         Show documentation"
+        echo "  task help:examples     Show examples"
+        echo ""
+        echo "💡 Quick aliases (backward compatibility):"
+        echo "  task setup             → project:setup"
+        echo "  task status            → project:status"
+        echo "  task format            → dev:format"
+        echo "  task check-format      → dev:check-format"
+
+  help:docs:
+    desc: Show available documentation
+    summary: |
+      Display available project documentation:
+      - Lists all markdown files
+      - Shows documentation structure
+      - References design documents
+      - Provides navigation help
+    cmds:
+      - |
+        echo "📖 Available Documentation:"
+        echo "=========================="
+        if [ -d "{{.DOCS_DIR}}" ]; then
+          find {{.DOCS_DIR}} -name "*.md" | head -10 | while read file; do
+            echo "📄 $file"
+          done
+        fi
+        if [ -f "README.md" ]; then
+          echo "📋 README.md"
+        fi
+        if [ -f "AGENTS.md" ]; then
+          echo "🤖 AGENTS.md"
+        fi
+        echo ""
+        echo "📁 Design Documents:"
+        if [ -d "{{.DOCS_DIR}}/plans" ]; then
+          find {{.DOCS_DIR}}/plans -name "*.md" | while read file; do
+            echo "📋 $file"
+          done
+        fi
+
+  help:examples:
+    desc: Show usage examples and common patterns
+    summary: |
+      Display usage examples and patterns:
+      - Common workflow examples
+      - Agent usage patterns
+      - Integration examples
+      - Best practices
+    cmds:
+      - |
+        echo "💡 Common Usage Examples:"
+        echo "========================"
+        echo ""
+        echo "1. Complete project setup:"
+        echo "   task project:create PROJECT_TYPE=web LANGUAGE=typescript"
+        echo "   task project:setup"
+        echo ""
+        echo "2. Development workflow:"
+        echo "   task dev:format"
+        echo "   task dev:check-format"
+        echo "   task agent:start SESSION_NAME=feature-work"
+        echo ""
+        echo "3. OpenSpec workflow:"
+        echo "   task openspec:init"
+        echo "   task openspec:proposal"
+        echo "   # (after review and approval)"
+        echo "   task openspec:apply"
+        echo ""
+        echo "4. Session management:"
+        echo "   task agent:start SESSION_NAME=my-session"
+        echo "   task agent:sessions"
+        echo "   task agent:connect SESSION_NAME=my-session"

@@ -1,0 +1,24 @@
+name: Setup Assistant
+
+on:
+  issues:
+    types: [opened, reopened]
+
+jobs:
+  setup-guide:
+    if: contains(github.event.issue.title, 'setup')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Setup Guide Comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: "## 🚀 Project Setup Instructions\\n\\nThis is a template repository that uses OpenCode + OpenSpec for interactive project setup.\\n\\n### Quick Start\\n\\n1. Clone the repository\\n2. Run `devenv shell` to enter development environment\\n3. Run `task setup` to start interactive setup\\n4. Follow the OpenCode + OpenSpec guided process\\n\\n### What Gets Configured?\\n\\n- Development environment with your chosen languages and tools\\n- Code formatting with treefmt\\n- CI/CD pipeline with GitHub Actions\\n- Project structure and initial files\\n- Change management with OpenSpec workflows\\n\\n### Need Help?\\n\\n- Run `task status` to check setup state\\n- Run `task --list` to see all commands\\n- Check `AGENTS.md` for detailed instructions\\n\\n---\\n\\n*This is an automated response. Ask any questions below!*"
+            });

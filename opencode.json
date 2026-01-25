@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "plugin": ["opencode-lazy-loader"],
   "lsp": {
     "nix-nil": {
       "command": ["nil"],

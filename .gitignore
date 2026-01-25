@@ -1,3 +1,6 @@
+# Remove after project initialized
+.project-initialized
+
 # Devenv
 .devenv*
 devenv.local.nix
@@ -8,3 +11,5 @@ devenv.local.yaml
 
 # pre-commit
 .pre-commit-config.yaml
+
+.tmp

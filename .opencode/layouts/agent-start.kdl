@@ -1,0 +1,9 @@
+layout {
+    tab {
+        pane {
+            command "opencode"
+            args ["run", "Ready for development work in repo-template (Session tracked as: SESSION_NAME)"]
+            name "opencode"
+        }
+    }
+}
