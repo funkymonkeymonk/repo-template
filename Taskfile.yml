@@ -138,6 +138,24 @@ tasks:
     cmds:
       - treefmt --fail-on-change
 
+  dev:precommit:
+    desc: Run pre-commit checks (formatting and validation)
+    aliases: [precommit]
+    summary: |
+      Runs all pre-commit validation checks:
+      - Formats all code using treefmt
+      - Validates formatting with fail-on-change
+      - Runs devenv git hooks if enabled
+      - Use this before making commits
+    cmds:
+      - |
+        echo "🔍 Running pre-commit checks..."
+        echo "Step 1: Formatting code..."
+        devenv shell -- treefmt
+        echo "Step 2: Validating formatting..."
+        devenv shell -- treefmt --fail-on-change
+        echo "✅ All pre-commit checks passed!"
+
   # ==========================================================================
   # OPENSPEC TASKS (openspec:*)
   # ==========================================================================

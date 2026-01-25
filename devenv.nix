@@ -16,6 +16,8 @@
     pkgs.nil
     pkgs.treefmt
     pkgs.zellij
+    pkgs.nodePackages.prettier
+    pkgs.nixfmt
   ];
 
   # Languages will be dynamically configured during project setup
@@ -47,9 +49,11 @@
 
   # Git hooks for consistent workflow
   git-hooks = {
-    enable = false;
+    enable = true;
     hooks = {
       treefmt.enable = true;
+      nixfmt.enable = true;
+      prettier.enable = true;
     };
   };
 

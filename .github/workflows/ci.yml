@@ -28,4 +28,4 @@ jobs:
       - name: Check formatting
         run: |
           nix profile install nixpkgs#devenv
-          devenv shell --run "treefmt --fail-on-change"
+          devenv shell -- treefmt --fail-on-change
