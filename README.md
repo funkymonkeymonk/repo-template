@@ -44,7 +44,12 @@ Run `task --list` to see all available commands. Key commands include:
 
 ## 📚 Documentation
 
+### Project Documentation
 - `AGENTS.md` - Detailed instructions for AI agents
+- `docs/plans/README.md` - Design documents and implementation plans
+- `docs/plans/YYYY-MM-DD-*.md` - Date-stamped design documents and architectural decisions
+
+### External Documentation
 - [devenv documentation](https://devenv.sh/) - Development environment management
 - [OpenCode documentation](https://opencode.ai/docs/) - AI coding assistant
 - [OpenSpec documentation](https://openspec.dev/) - Specification-driven development
@@ -67,6 +72,11 @@ project-root/
 ├── Taskfile.yml             # Project tasks and workflows
 ├── opencode.json            # OpenCode configuration
 ├── AGENTS.md                # Agent instructions
+├── docs/                    # Project documentation
+│   ├── plans/               # Design documents and plans
+│   │   ├── README.md        # Plans directory guide
+│   │   └── YYYY-MM-DD-*.md  # Date-stamped design docs
+│   └── README.md            # Main documentation (this file)
 ├── .project-initialized     # Setup completion marker
 ├── openspec/                # OpenSpec workflows and specs
 ├── .github/workflows/        # Configured CI/CD

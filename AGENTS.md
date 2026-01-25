@@ -2,6 +2,31 @@
 
 This is a language-agnostic template repository that enables consistent development workflows using devenv, opencode, openspec, git, treefmt, and GitHub Actions. The Taskfile is the single source of truth for all project actions.
 
+## MANDATORY: Load Project Skills First
+
+**Before doing ANYTHING else in this project, run:**
+
+```
+find_skills
+```
+
+Then load the essential project skills:
+
+```
+use_skill taskfile
+use_skill devenv
+use_skill git-workflow
+```
+
+These skills contain critical information about:
+- Available tasks and how to run them (`taskfile`)
+- Development environment management (`devenv`)
+- Git workflows and repository management (`git-workflow`)
+
+**Do not skip this step.** The skills contain detailed documentation about each tool and workflow.
+
+---
+
 ## Repository Philosophy
 
 This template uses **opencode** and **openspec** to guide users through an interactive project setup process. The goal is to create a consistent, reproducible development environment that can be customized for any tech stack while maintaining standardized workflows.
@@ -32,21 +57,26 @@ Once initialized, all work follows this pattern:
 ## Agent Guidelines
 
 ### Setup Agents
-- **Always use OpenSpec**: Never configure projects directly - always use openspec workflows
+- **Load Skills First**: Always load relevant skills before starting work
+- **Use OpenSpec**: Never configure projects directly - always use openspec workflows
 - **Interactive Guidance**: Use opencode to guide users through decisions
-- **Configuration Updates**: Update devenv.nix, treefmt settings, and GitHub Actions based on user responses
+- **Configuration Updates**: Update devenv.nix, Taskfile.yml, and GitHub Actions based on user responses
 - **Validation**: Ensure all tools are properly configured before marking project as initialized
 
 ### Development Agents
-- **Taskfile First**: Check `task --list` before suggesting commands
+- **Load Skills First**: Always load `taskfile`, `devenv`, and `git-workflow` skills
+- **Taskfile Authority**: Check `task --list` before suggesting custom commands
+- **Use Available Skills**: Refer to loaded skills for detailed workflow information
 - **OpenSpec for Changes**: Use OpenSpec for any changes that affect multiple files or project structure
 - **treefmt Always**: Format code with `task format` before commits
 - **CI Awareness**: Consider GitHub Actions workflows when making changes
 
 ### All Agents
+- **Mandatory Skill Loading**: Skills provide the authoritative documentation for project workflows
 - **Language Detection**: Dynamically adapt based on configured languages
 - **Documentation**: Keep this AGENTS.md file updated with any workflow changes
 - **Standards Compliance**: Maintain consistent patterns across all interactions
+- **Slash Command Integration**: Use `/task` and `/processes` commands when available
 
 ## Key Commands
 
@@ -69,6 +99,15 @@ treefmt                # Direct treefmt execution
 task openspec-proposal  # Create change proposal
 task openspec-apply    # Apply approved changes
 task openspec-archive   # Archive completed changes
+```
+
+### OpenCode Slash Commands (when available)
+```bash
+/task                  # Run Taskfile tasks
+/task --list           # List available tasks
+/task format           # Format code
+/processes status      # Show process status
+/processes logs <name> # Show process logs
 ```
 
 ## Language-Specific Configuration
@@ -161,7 +200,10 @@ project-root/
 ├── treefmt.toml            # Project formatters
 ├── .github/
 │   └── workflows/           # Configured CI/CD
-├── openspec/                # OpenSpec workflows
+├── .opencode/              # OpenCode skills and commands
+│   ├── skills/             # Project-specific skills
+│   └── commands/           # Slash command definitions
+├── openspec/               # OpenSpec workflows
 │   ├── specs/              # Current specifications
 │   ├── changes/            # Change proposals
 │   └── project.md          # Project context

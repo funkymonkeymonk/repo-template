@@ -15,6 +15,7 @@
     pkgs.go-task
     pkgs.nil
     pkgs.treefmt
+    pkgs.zellij
   ];
 
   # Languages will be dynamically configured during project setup
